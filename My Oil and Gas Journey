@@ -1,0 +1,331 @@
+// Energy Titan Service Worker — Offline Cache
+const CACHE = 'energytitan-v1';
+const ASSETS = [
+  './',
+  './index.html',
+  './css/style.css',
+  './js/gamedata.js',
+  './js/engine.js',
+  './js/ui.js',
+  './manifest.json'
+];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(keys =>
+    Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
+  ));
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', e => {
+  e.respondWith(
+    caches.match(e.request).then(cached => cached || fetch(e.request).catch(() => caches.match('./index.html')))
+  );
+});
+
+const { createCanvas } = require('canvas');
+const fs = require('fs');
+const path = require('path');
+
+function generateIcon(size, outPath) {
+  const canvas = createCanvas(size, size);
+  const ctx = canvas.getContext('2d');
+
+  // Background gradient
+  const bg = ctx.createLinearGradient(0, 0, size, size);
+  bg.addColorStop(0, '#050D1A');
+  bg.addColorStop(1, '#0D2B55');
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.roundRect(0, 0, size, size, size * 0.18);
+  ctx.fill();
+
+  // Outer gold ring
+  const r = size * 0.45;
+  const cx = size / 2, cy = size / 2;
+  ctx.strokeStyle = '#B8860B';
+  ctx.lineWidth = size * 0.04;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Lightning bolt ⚡ centre
+  const boltW = size * 0.28, boltH = size * 0.52;
+  const bx = cx - boltW * 0.4, by = cy - boltH * 0.5;
+  ctx.fillStyle = '#D4A017';
+  ctx.beginPath();
+  ctx.moveTo(bx + boltW * 0.6, by);
+  ctx.lineTo(bx, by + boltH * 0.52);
+  ctx.lineTo(bx + boltW * 0.42, by + boltH * 0.52);
+  ctx.lineTo(bx + boltW * 0.14, by + boltH);
+  ctx.lineTo(bx + boltW * 0.9, by + boltH * 0.46);
+  ctx.lineTo(bx + boltW * 0.48, by + boltH * 0.46);
+  ctx.closePath();
+  ctx.fill();
+
+  // Oil drop accent bottom
+  ctx.fillStyle = '#CC6600';
+  ctx.beginPath();
+  ctx.arc(cx, cy + r * 0.72, size * 0.055, 0, Math.PI * 2);
+  ctx.fill();
+
+  const buf = canvas.toBuffer('image/png');
+  fs.writeFileSync(outPath, buf);
+  console.log(`Icon generated: ${outPath}`);
+}
+
+fs.mkdirSync(path.join(__dirname, 'assets'), { recursive: true });
+generateIcon(192, path.join(__dirname, 'assets', 'icon-192.png'));
+generateIcon(512, path.join(__dirname, 'assets', 'icon-512.png'));
+
+# Energy Titan — How to Get This on Your Android Phone
+
+## OPTION A: Play Instantly (No Install Needed)
+The fastest way. Takes 2 minutes.
+
+1. **Host the game free on GitHub Pages:**
+   - Go to github.com → New Repository → name it `energy-titan` → Public
+   - Upload all files from the ZIP (drag & drop the unzipped folder)
+   - Go to Settings → Pages → Source: `main` branch → `/root`
+   - Your game URL: `https://YOUR-USERNAME.github.io/energy-titan/`
+
+2. **Add to Home Screen on Android:**
+   - Open Chrome on your phone
+   - Go to your GitHub Pages URL
+   - Tap the 3-dot menu → "Add to Home screen"
+   - Name it "Energy Titan" → Add
+   - **It now runs exactly like an APK** — fullscreen, offline, no browser bar
+
+---
+
+## OPTION B: Convert to Real APK (Free, ~20 min)
+
+### Method 1: PWABuilder (Easiest — No Coding)
+1. Host on GitHub Pages (Step A above)
+2. Go to **pwabuilder.com** on your PC
+3. Enter your GitHub Pages URL → Start
+4. Click "Android" → Download Package
+5. It generates a real `.apk` file
+6. Transfer to your phone → Install (enable "Unknown Sources" in Settings first)
+
+### Method 2: WebIntoApp (Alternative)
+1. Go to **webintoapp.com**
+2. Enter your hosted URL
+3. Configure: App Name = "Energy Titan", Package = `com.energytitan.game`
+4. Download APK → install on phone
+
+### Method 3: Capacitor (For Developers)
+If you have Android Studio and Node.js:
+
+```bash
+# Install Capacitor
+npm install -g @capacitor/cli @capacitor/core @capacitor/android
+
+# Init in the energytitan folder
+cd energytitan
+npm init -y
+npx cap init "Energy Titan" "com.energytitan.game" --web-dir .
+
+# Add Android
+npx cap add android
+
+# Build APK in Android Studio
+npx cap open android
+# In Android Studio: Build → Build Bundle(s)/APK(s) → Build APK(s)
+```
+
+---
+
+## OPTION C: Play Directly From Phone Storage (Simplest Local Test)
+
+1. Unzip the ZIP file
+2. Copy the entire `energytitan` folder to your phone's Downloads
+3. Open Chrome on your phone
+4. Type in the address bar: `file:///sdcard/Download/energytitan/index.html`
+5. Game loads immediately — no internet needed
+   *(Note: Service worker won't work locally, but all game features do)*
+
+---
+
+## File Structure (for reference)
+```
+energytitan/
+├── index.html          ← Main entry point
+├── manifest.json       ← PWA config
+├── sw.js               ← Offline service worker
+├── css/
+│   └── style.css       ← All styling
+├── js/
+│   ├── gamedata.js     ← All story, scenes, characters, endings
+│   ├── engine.js       ← Save/load, stats, game logic
+│   └── ui.js           ← All screen renderers
+└── assets/
+    ├── icon-192.png    ← App icon (small)
+    └── icon-512.png    ← App icon (large)
+```
+
+---
+
+## Game Features Included
+- ✅ 8 Phases spanning 47 years
+- ✅ 35+ story scenes with full narrative
+- ✅ 15+ decision points with branching consequences  
+- ✅ 12-stat RPG system (Technical, Leadership, Ethics, etc.)
+- ✅ 4 character archetypes at game start
+- ✅ Mission system with stat-gated outcomes
+- ✅ Crisis management multi-task scenes
+- ✅ Empire builder capital allocation (Phase 7)
+- ✅ 12 different endings based on all your decisions
+- ✅ 10 unlockable achievements
+- ✅ Career timeline map
+- ✅ Full persistent save (localStorage)
+- ✅ Works completely offline
+- ✅ Fullscreen mobile UI, touch-optimized
+- ✅ Android back button support
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0A0E1A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Energy Titan" />
+  <meta name="description" content="A cinematic career simulation game set in Nigeria's oil and gas industry. 8 phases. 47 years. 12 endings." />
+
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
+  <link rel="stylesheet" href="css/style.css" />
+
+  <title>Energy Titan</title>
+</head>
+<body>
+<div id="app">
+
+  <!-- ── TOP HUD ───────────────────────────────────────────────── -->
+  <div id="hud" style="display:none">
+    <div class="hud-left">
+      <div id="hud-name">Loading…</div>
+      <div id="hud-title">Graduate Trainee</div>
+    </div>
+    <div class="hud-right">
+      <div id="hud-phase">Phase 1</div>
+      <div id="hud-rep">⭐ 8</div>
+      <div id="hud-eth">⚖️ 60</div>
+    </div>
+  </div>
+
+  <!-- ── BOOT SCREEN ──────────────────────────────────────────── -->
+  <div id="boot-screen">
+    <div class="boot-glow">⚡</div>
+    <div class="boot-title">A Cinematic Career Game</div>
+    <div class="boot-main">ENERGY<br>TITAN</div>
+    <div class="boot-sub">From Graduate Trainee to Africa's Energy Legend</div>
+    <div class="boot-btns">
+      <button class="boot-btn primary" id="btn-new-game">🚀 New Game</button>
+      <button class="boot-btn secondary" id="btn-continue" style="display:none">▶ Continue</button>
+      <button class="boot-btn secondary" id="btn-how">❓ How to Play</button>
+    </div>
+    <div class="boot-version">v1.0 · 8 Phases · 12 Endings · Lagos → Global</div>
+  </div>
+
+  <!-- ── MAIN GAME SCREEN ──────────────────────────────────────── -->
+  <div id="game-screen" style="display:none"></div>
+
+  <!-- ── BOTTOM NAV ────────────────────────────────────────────── -->
+  <nav id="bottom-nav" style="display:none">
+    <button class="nav-btn" id="nav-story">
+      <span class="nav-icon">📖</span>
+      <span>Story</span>
+    </button>
+    <button class="nav-btn" id="nav-stats">
+      <span class="nav-icon">📊</span>
+      <span>Stats</span>
+    </button>
+    <button class="nav-btn" id="nav-map">
+      <span class="nav-icon">🗺️</span>
+      <span>Timeline</span>
+    </button>
+    <button class="nav-btn" id="nav-menu">
+      <span class="nav-icon">☰</span>
+      <span>Menu</span>
+    </button>
+  </nav>
+
+</div><!-- #app -->
+
+<!-- ── SCRIPTS ────────────────────────────────────────────────── -->
+<script src="js/gamedata.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/ui.js"></script>
+<script>
+  // ── INIT ──────────────────────────────────────────────────────
+  document.addEventListener('DOMContentLoaded', () => {
+
+    // Show bottom nav when game is active
+    const origShowHUD = UI.showHUD;
+    UI.showHUD = function() {
+      origShowHUD();
+      document.getElementById('bottom-nav').style.display = 'flex';
+    };
+
+    // Story nav button returns to current scene
+    document.getElementById('nav-story').onclick = () => {
+      if (GameEngine.getState()) {
+        document.getElementById('hud').style.display = 'flex';
+        UI.renderCurrentScene();
+      }
+    };
+
+    // Bind stats/map/menu
+    UI.bindNavButtons();
+
+    // Boot
+    UI.renderBoot();
+
+    // Register service worker
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    // Prevent default touch behaviours that interfere with game
+    document.addEventListener('touchmove', e => {
+      if (e.target.closest('input[type=range]') || e.target.closest('#game-screen')) return;
+      e.preventDefault();
+    }, { passive: false });
+
+    // Android back button
+    window.addEventListener('popstate', () => {
+      if (GameEngine.getState()) UI.renderCurrentScene();
+      else UI.renderBoot();
+    });
+    history.pushState({}, '');
+  });
+</script>
+</body>
+</html>
+
+{
+  "name": "Energy Titan: From Graduate Trainee to Energy Legend",
+  "short_name": "Energy Titan",
+  "description": "A cinematic career simulation game set in Nigeria's oil and gas industry. 8 phases. 47 years. 12 endings.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0A0E1A",
+  "theme_color": "#0A0E1A",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "categories": ["games", "education"],
+  "lang": "en",
+  "dir": "ltr"
+}
