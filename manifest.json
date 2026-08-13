@@ -1,0 +1,17 @@
+{
+  "name": "Energy Titan: From Graduate Trainee to Energy Legend",
+  "short_name": "Energy Titan",
+  "description": "A cinematic career simulation game set in Nigeria's oil and gas industry. 8 phases. 47 years. 12 endings.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0A0E1A",
+  "theme_color": "#0A0E1A",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "categories": ["games", "education"],
+  "lang": "en",
+  "dir": "ltr"
+}

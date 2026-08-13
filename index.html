@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0A0E1A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Energy Titan" />
+  <meta name="description" content="A cinematic career simulation game set in Nigeria's oil and gas industry. 8 phases. 47 years. 12 endings." />
+
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
+  <link rel="stylesheet" href="css/style.css" />
+
+  <title>Energy Titan</title>
+</head>
+<body>
+<div id="app">
+
+  <!-- ── TOP HUD ───────────────────────────────────────────────── -->
+  <div id="hud" style="display:none">
+    <div class="hud-left">
+      <div id="hud-name">Loading…</div>
+      <div id="hud-title">Graduate Trainee</div>
+    </div>
+    <div class="hud-right">
+      <div id="hud-phase">Phase 1</div>
+      <div id="hud-rep">⭐ 8</div>
+      <div id="hud-eth">⚖️ 60</div>
+    </div>
+  </div>
+
+  <!-- ── BOOT SCREEN ──────────────────────────────────────────── -->
+  <div id="boot-screen">
+    <div class="boot-glow">⚡</div>
+    <div class="boot-title">A Cinematic Career Game</div>
+    <div class="boot-main">ENERGY<br>TITAN</div>
+    <div class="boot-sub">From Graduate Trainee to Africa's Energy Legend</div>
+    <div class="boot-btns">
+      <button class="boot-btn primary" id="btn-new-game">🚀 New Game</button>
+      <button class="boot-btn secondary" id="btn-continue" style="display:none">▶ Continue</button>
+      <button class="boot-btn secondary" id="btn-how">❓ How to Play</button>
+    </div>
+    <div class="boot-version">v1.0 · 8 Phases · 12 Endings · Lagos → Global</div>
+  </div>
+
+  <!-- ── MAIN GAME SCREEN ──────────────────────────────────────── -->
+  <div id="game-screen" style="display:none"></div>
+
+  <!-- ── BOTTOM NAV ────────────────────────────────────────────── -->
+  <nav id="bottom-nav" style="display:none">
+    <button class="nav-btn" id="nav-story">
+      <span class="nav-icon">📖</span>
+      <span>Story</span>
+    </button>
+    <button class="nav-btn" id="nav-stats">
+      <span class="nav-icon">📊</span>
+      <span>Stats</span>
+    </button>
+    <button class="nav-btn" id="nav-map">
+      <span class="nav-icon">🗺️</span>
+      <span>Timeline</span>
+    </button>
+    <button class="nav-btn" id="nav-menu">
+      <span class="nav-icon">☰</span>
+      <span>Menu</span>
+    </button>
+  </nav>
+
+</div><!-- #app -->
+
+<!-- ── SCRIPTS ────────────────────────────────────────────────── -->
+<script src="js/gamedata.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/ui.js"></script>
+<script>
+  // ── INIT ──────────────────────────────────────────────────────
+  document.addEventListener('DOMContentLoaded', () => {
+
+    // Show bottom nav when game is active
+    const origShowHUD = UI.showHUD;
+    UI.showHUD = function() {
+      origShowHUD();
+      document.getElementById('bottom-nav').style.display = 'flex';
+    };
+
+    // Story nav button returns to current scene
+    document.getElementById('nav-story').onclick = () => {
+      if (GameEngine.getState()) {
+        document.getElementById('hud').style.display = 'flex';
+        UI.renderCurrentScene();
+      }
+    };
+
+    // Bind stats/map/menu
+    UI.bindNavButtons();
+
+    // Boot
+    UI.renderBoot();
+
+    // Register service worker
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    // Prevent default touch behaviours that interfere with game
+    document.addEventListener('touchmove', e => {
+      if (e.target.closest('input[type=range]') || e.target.closest('#game-screen')) return;
+      e.preventDefault();
+    }, { passive: false });
+
+    // Android back button
+    window.addEventListener('popstate', () => {
+      if (GameEngine.getState()) UI.renderCurrentScene();
+      else UI.renderBoot();
+    });
+    history.pushState({}, '');
+  });
+</script>
+</body>
+</html>
